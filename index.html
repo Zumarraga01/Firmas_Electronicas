@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Generador de Firmas Digitales | NOVARCEL SYSTEMS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --primary-light: #4cc9f0;
+            --secondary-color: #3f37c9;
+            --accent-color: #4cc9f0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --success-color: #4bb543;
+            --warning-color: #f8961e;
+            --danger-color: #d90429;
+            --text-color: #2b2d42;
+            --bg-gradient: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            --glass-effect: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background-color: #f5f7ff;
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(76, 201, 240, 0.1) 0%, rgba(67, 97, 238, 0.1) 90%),
+                linear-gradient(to bottom, #f5f7ff, #e6e9ff);
+            background-attachment: fixed;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            max-width: 1100px;
+            margin: 1rem auto;
+            padding: 1.5rem;
+            background: var(--glass-effect);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 18px;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid var(--glass-border);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: var(--bg-gradient);
+            z-index: -1;
+        }
+        
+        .container::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120%;
+            height: 120%;
+            background: radial-gradient(circle, rgba(76, 201, 240, 0.05) 0%, rgba(67, 97, 238, 0.05) 100%);
+            z-index: -2;
+            pointer-events: none;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+            padding: 0 0.5rem;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            gap: 0.8rem;
+        }
+        
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: var(--bg-gradient);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(67, 97, 238, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .logo-inner {
+            width: 42px;
+            height: 42px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            position: relative;
+        }
+        
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--bg-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.3px;
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--bg-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+            display: inline-block;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: var(--bg-gradient);
+            border-radius: 2px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 0.95rem;
+            margin-top: 1rem;
+            max-width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+            padding: 0 0.5rem;
+        }
+        
+        .signature-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .canvas-wrapper {
+            border: 2px dashed rgba(67, 97, 238, 0.3);
+            border-radius: 14px;
+            background-color: white;
+            position: relative;
+            overflow: hidden;
+            height: 250px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+            background-image: 
+                linear-gradient(45deg, #f5f5f5 25%, transparent 25%, transparent 75%, #f5f5f5 75%),
+                linear-gradient(45deg, #f5f5f5 25%, white 25%, white 75%, #f5f5f5 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            touch-action: none;
+        }
+        
+        .canvas-wrapper:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 8px 32px rgba(67, 97, 238, 0.15);
+        }
+        
+        #signatureCanvas {
+            display: block;
+            background-color: transparent;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path fill='%234361ee' d='M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0zm0 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1z'/><circle cx='8' cy='8' r='3'/></svg>") 8 8, crosshair;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        
+        .placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #aaa;
+            font-size: 0.95rem;
+            pointer-events: none;
+            text-align: center;
+            width: 90%;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        
+        .placeholder-text i {
+            font-size: 2rem;
+            margin-bottom: 0.8rem;
+            color: var(--primary-light);
+            display: block;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 1.2rem;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            min-width: 120px;
+        }
+        
+        .control-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-color);
+            text-align: center;
+        }
+        
+        button {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        button::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        button:hover::after {
+            opacity: 1;
+        }
+        
+        .btn-primary {
+            background: var(--bg-gradient);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(67, 97, 238, 0.25);
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: var(--text-color);
+            border: 1px solid #dee2e6;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f8f9fa;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+            background-image: linear-gradient(to right, #4bb543, #3fa53a);
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(75, 181, 67, 0.25);
+        }
+        
+        .color-options {
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .color-option {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .color-option.active {
+            border-color: var(--dark-color);
+            transform: scale(1.15);
+            box-shadow: 0 0 0 2px white, 0 0 0 3px var(--dark-color);
+        }
+        
+        .line-width-selector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            width: 100%;
+        }
+        
+        .line-width-selector input {
+            width: 120px;
+            -webkit-appearance: none;
+            height: 6px;
+            background: #dee2e6;
+            border-radius: 3px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .line-width-selector input:hover {
+            background: #ced4da;
+        }
+        
+        .line-width-selector input:focus {
+            background: var(--primary-light);
+        }
+        
+        .line-width-selector input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+        
+        .line-width-selector input::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .preview-container {
+            margin-top: 1.5rem;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 1.5rem;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .preview-title {
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        
+        #signaturePreview {
+            max-width: 100%;
+            max-height: 150px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            background: white;
+            padding: 10px;
+            margin: 0 auto;
+        }
+        
+        .download-options {
+            margin-top: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .download-btn {
+            min-width: 140px;
+            padding: 0.7rem 1rem;
+            font-size: 0.85rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #666;
+            font-size: 0.85rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        
+        .company-info {
+            font-weight: 600;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        
+        .company-name {
+            background: var(--bg-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        
+        .founder {
+            font-style: italic;
+            font-size: 0.8rem;
+        }
+        
+        .signature-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 0.4rem;
+            background: var(--primary-color);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            min-width: 24px;
+            height: 24px;
+            box-shadow: 0 2px 6px rgba(67, 97, 238, 0.2);
+        }
+        
+        /* Media Queries para móviles */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1rem;
+                margin: 0.5rem;
+                border-radius: 14px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .logo {
+                width: 42px;
+                height: 42px;
+            }
+            
+            .logo-inner {
+                width: 36px;
+                height: 36px;
+                font-size: 1rem;
+            }
+            
+            .logo-text {
+                font-size: 1.3rem;
+            }
+            
+            .subtitle {
+                font-size: 0.85rem;
+            }
+            
+            .canvas-wrapper {
+                height: 200px;
+            }
+            
+            .controls {
+                padding: 1rem;
+                gap: 0.8rem;
+            }
+            
+            .control-group {
+                min-width: 100px;
+            }
+            
+            .color-option {
+                width: 28px;
+                height: 28px;
+            }
+            
+            button {
+                padding: 0.7rem 1.2rem;
+                font-size: 0.85rem;
+            }
+            
+            .download-btn {
+                min-width: 100%;
+            }
+            
+            .preview-container {
+                padding: 1rem;
+            }
+            
+            #signaturePreview {
+                max-height: 120px;
+            }
+        }
+        
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .container {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        .logo {
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        /* Efecto de carga */
+        .loading {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 10;
+            border-radius: 14px;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: var(--text-color);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        /* Partículas de fondo */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .particle {
+            position: absolute;
+            background: rgba(67, 97, 238, 0.15);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+        
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 100px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -50px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.7rem;
+            font-weight: normal;
+        }
+        
+        .tooltip .tooltiptext::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #555 transparent transparent transparent;
+        }
+        
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* Mejoras específicas para touch */
+        .touch-optimized {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        /* Prevenir zoom en inputs en iOS */
+        @media screen and (-webkit-min-device-pixel-ratio:0) {
+            select:focus,
+            textarea:focus,
+            input:focus {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Partículas de fondo -->
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <div class="loading">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Procesando tu firma...</div>
+        </div>
+        
+        <header>
+            <div class="logo-container">
+                <div class="logo">
+                    <div class="logo-inner">NS</div>
+                </div>
+                <div class="logo-text">NOVARCEL SYSTEMS</div>
+            </div>
+            <h1>Generador de Firmas Digitales</h1>
+            <p class="subtitle">
+                Crea firmas digitales profesionales con nuestro generador avanzado. 
+                Personaliza el color y grosor de tu firma, y descárgala en múltiples formatos 
+                incluyendo PNG, JPG, SVG y PDF para su uso en documentos electrónicos.
+            </p>
+        </header>
+        
+        <div class="signature-container">
+            <div class="canvas-wrapper">
+                <canvas id="signatureCanvas"></canvas>
+                <div class="placeholder-text">
+                    <i class="fas fa-signature"></i>
+                    Dibuja tu firma en el área superior usando el mouse o tu dedo en dispositivos táctiles
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <span class="control-label">Color de la firma</span>
+                    <div class="color-options">
+                        <div class="color-option active tooltip" style="background-color: #000000;" data-color="#000000" title="Negro">
+                            <span class="tooltiptext">Negro (Predeterminado)</span>
+                        </div>
+                        <div class="color-option tooltip" style="background-color: #4361ee;" data-color="#4361ee" title="Azul Corporativo">
+                            <span class="tooltiptext">Azul Corporativo</span>
+                        </div>
+                        <div class="color-option tooltip" style="background-color: #d90429;" data-color="#d90429" title="Rojo Intenso">
+                            <span class="tooltiptext">Rojo Intenso</span>
+                        </div>
+                        <div class="color-option tooltip" style="background-color: #2b9348;" data-color="#2b9348" title="Verde Profesional">
+                            <span class="tooltiptext">Verde Profesional</span>
+                        </div>
+                        <div class="color-option tooltip" style="background-color: #7209b7;" data-color="#7209b7" title="Morado Elegante">
+                            <span class="tooltiptext">Morado Elegante</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <span class="control-label">Grosor del trazo</span>
+                    <div class="line-width-selector">
+                        <input type="range" id="lineWidth" min="1" max="30" value="3">
+                    </div>
+                </div>
+                
+                <button id="clearBtn" class="btn-secondary tooltip">
+                    <i class="fas fa-eraser"></i>
+                    Limpiar
+                    <span class="tooltiptext">Borrar todo el lienzo</span>
+                </button>
+                
+                <button id="saveBtn" class="btn-primary tooltip">
+                    <i class="fas fa-save"></i>
+                    Guardar Firma
+                    <span class="tooltiptext">Guardar y generar vista previa</span>
+                </button>
+            </div>
+            
+            <div class="preview-container">
+                <h3 class="preview-title">
+                    <i class="fas fa-eye"></i>
+                    Vista Previa de tu Firma 
+                    <span class="signature-count">0</span>
+                </h3>
+                <img id="signaturePreview" alt="Vista previa de la firma">
+                
+                <div class="download-options">
+                    <button id="downloadPNG" class="btn-success download-btn" disabled>
+                        <i class="fas fa-download"></i>
+                        Descargar PNG
+                    </button>
+                    
+                    <button id="downloadJPG" class="btn-success download-btn" disabled>
+                        <i class="fas fa-download"></i>
+                        Descargar JPG
+                    </button>
+                    
+                    <button id="downloadSVG" class="btn-success download-btn" disabled>
+                        <i class="fas fa-download"></i>
+                        Descargar SVG
+                    </button>
+                    
+                    <button id="downloadPDF" class="btn-success download-btn" disabled>
+                        <i class="fas fa-file-pdf"></i>
+                        Descargar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <div class="footer-content">
+                <p class="company-info">
+                    <span class="company-name">NOVARCEL SYSTEMS</span> © 2025
+                </p>
+                <p class="founder">Fundado por <strong>Zumárraga Marcelo</strong></p>
+                <p>Todos los derechos reservados | Generador de Firmas Digitales Profesional</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Inicializar jsPDF
+        const { jsPDF } = window.jspdf;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('signatureCanvas');
+            const ctx = canvas.getContext('2d');
+            const placeholder = document.querySelector('.placeholder-text');
+            const clearBtn = document.getElementById('clearBtn');
+            const saveBtn = document.getElementById('saveBtn');
+            const downloadPNG = document.getElementById('downloadPNG');
+            const downloadJPG = document.getElementById('downloadJPG');
+            const downloadSVG = document.getElementById('downloadSVG');
+            const downloadPDF = document.getElementById('downloadPDF');
+            const preview = document.getElementById('signaturePreview');
+            const colorOptions = document.querySelectorAll('.color-option');
+            const lineWidthInput = document.getElementById('lineWidth');
+            const loadingElement = document.querySelector('.loading');
+            const signatureCount = document.querySelector('.signature-count');
+            const particlesContainer = document.getElementById('particles');
+            
+            // Variables de estado
+            let isDrawing = false;
+            let lastX = 0;
+            let lastY = 0;
+            let signaturePoints = [];
+            let saveCount = 0;
+            let currentSignatureData = null;
+            let isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            
+            // Crear partículas de fondo
+            function createParticles() {
+                const particleCount = window.innerWidth < 768 ? 15 : 30;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    
+                    // Tamaño aleatorio entre 3px y 10px para móviles
+                    const size = Math.random() * 7 + 3;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    
+                    // Posición aleatoria
+                    particle.style.left = `${Math.random() * 100}%`;
+                    particle.style.top = `${Math.random() * 100}%`;
+                    
+                    // Opacidad aleatoria
+                    particle.style.opacity = Math.random() * 0.3 + 0.1;
+                    
+                    // Animación con duración y delay aleatorios
+                    const duration = Math.random() * 20 + 10;
+                    const delay = Math.random() * 5;
+                    particle.style.animation = `float ${duration}s ${delay}s infinite linear`;
+                    
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            
+            createParticles();
+            
+            // Configuración inicial del canvas
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                const width = container.offsetWidth;
+                const height = container.offsetHeight;
+                
+                // Ajustar el tamaño del canvas para dispositivos móviles
+                canvas.width = width * (isTouchDevice ? 2 : 1);
+                canvas.height = height * (isTouchDevice ? 2 : 1);
+                
+                // Escalar el contexto para mantener la calidad en móviles
+                if (isTouchDevice) {
+                    ctx.scale(2, 2);
+                }
+                
+                ctx.lineWidth = lineWidthInput.value;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#000000';
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            
+            window.addEventListener('resize', function() {
+                resizeCanvas();
+                // Redibujar la firma si existe
+                if (currentSignatureData) {
+                    const img = new Image();
+                    img.onload = function() {
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    };
+                    img.src = currentSignatureData.dataURL;
+                }
+            });
+            
+            resizeCanvas();
+            
+            // Mejorar eventos táctiles
+            function handleTouchStart(e) {
+                if (e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    const rect = canvas.getBoundingClientRect();
+                    
+                    // Crear evento de ratón simulado
+                    const mouseEvent = {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY,
+                        preventDefault: function() { e.preventDefault(); }
+                    };
+                    
+                    startDrawing(mouseEvent);
+                }
+                e.preventDefault();
+            }
+            
+            function handleTouchMove(e) {
+                if (e.touches.length === 1 && isDrawing) {
+                    const touch = e.touches[0];
+                    const rect = canvas.getBoundingClientRect();
+                    
+                    // Crear evento de ratón simulado
+                    const mouseEvent = {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY,
+                        preventDefault: function() { e.preventDefault(); }
+                    };
+                    
+                    draw(mouseEvent);
+                }
+                e.preventDefault();
+            }
+            
+            // Eventos para dibujar
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            canvas.addEventListener('touchend', stopDrawing);
+            
+            // Prevenir desplazamiento mientras se dibuja
+            document.body.addEventListener('touchmove', function(e) {
+                if (isDrawing) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            
+            function startDrawing(e) {
+                isDrawing = true;
+                const pos = getPosition(e);
+                lastX = pos[0];
+                lastY = pos[1];
+                placeholder.style.display = 'none';
+                
+                // Registrar el primer punto
+                signaturePoints.push({
+                    x: lastX * (isTouchDevice ? 2 : 1),
+                    y: lastY * (isTouchDevice ? 2 : 1),
+                    color: ctx.strokeStyle,
+                    width: ctx.lineWidth,
+                    type: 'start'
+                });
+                
+                e.preventDefault();
+            }
+            
+            function draw(e) {
+                if (!isDrawing) return;
+                
+                const pos = getPosition(e);
+                const x = pos[0];
+                const y = pos[1];
+                
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                
+                // Registrar puntos para posible exportación SVG
+                signaturePoints.push({
+                    x: x * (isTouchDevice ? 2 : 1),
+                    y: y * (isTouchDevice ? 2 : 1),
+                    color: ctx.strokeStyle,
+                    width: ctx.lineWidth,
+                    type: 'draw'
+                });
+                
+                lastX = x;
+                lastY = y;
+                
+                e.preventDefault();
+            }
+            
+            function stopDrawing() {
+                if (isDrawing) {
+                    isDrawing = false;
+                    signaturePoints.push({
+                        type: 'end'
+                    });
+                }
+            }
+            
+            function getPosition(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                
+                return [
+                    (e.clientX - rect.left) * (isTouchDevice ? 1 : scaleX),
+                    (e.clientY - rect.top) * (isTouchDevice ? 1 : scaleY)
+                ];
+            }
+            
+            // Limpiar canvas
+            clearBtn.addEventListener('click', function() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                placeholder.style.display = 'block';
+                preview.style.display = 'none';
+                downloadPNG.disabled = true;
+                downloadJPG.disabled = true;
+                downloadSVG.disabled = true;
+                downloadPDF.disabled = true;
+                signaturePoints = [];
+                currentSignatureData = null;
+                
+                // Efecto de limpieza
+                clearBtn.innerHTML = '<i class="fas fa-check"></i> Limpiado';
+                clearBtn.style.background = 'var(--success-color)';
+                setTimeout(() => {
+                    clearBtn.innerHTML = '<i class="fas fa-eraser"></i> Limpiar';
+                    clearBtn.style.background = '';
+                }, 1500);
+            });
+            
+            // Cambiar color
+            colorOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    colorOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    ctx.strokeStyle = this.dataset.color;
+                    
+                    // Efecto de selección de color
+                    this.style.transform = 'scale(1.2)';
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1.15)';
+                    }, 200);
+                });
+                
+                // Mejorar respuesta táctil
+                option.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    this.click();
+                }, { passive: false });
+            });
+            
+            // Cambiar grosor de línea
+            lineWidthInput.addEventListener('input', function() {
+                ctx.lineWidth = this.value;
+            });
+            
+            // Mejorar respuesta táctil para el slider
+            lineWidthInput.addEventListener('touchstart', function(e) {
+                e.stopPropagation();
+            }, { passive: false });
+            
+            lineWidthInput.addEventListener('touchmove', function(e) {
+                e.stopPropagation();
+            }, { passive: false });
+            
+            // Guardar firma
+            saveBtn.addEventListener('click', function() {
+                if (signaturePoints.length === 0) {
+                    showAlert('Por favor, dibuja tu firma primero', 'warning');
+                    return;
+                }
+                
+                showLoading();
+                
+                // Simular procesamiento (para demostración)
+                setTimeout(() => {
+                    const dataURL = canvas.toDataURL('image/png', 1.0);
+                    preview.src = dataURL;
+                    preview.style.display = 'block';
+                    downloadPNG.disabled = false;
+                    downloadJPG.disabled = false;
+                    downloadSVG.disabled = false;
+                    downloadPDF.disabled = false;
+                    
+                    // Guardar datos de la firma para PDF
+                    currentSignatureData = {
+                        dataURL: dataURL,
+                        width: canvas.width,
+                        height: canvas.height
+                    };
+                    
+                    saveCount++;
+                    signatureCount.textContent = saveCount;
+                    
+                    hideLoading();
+                    
+                    // Mostrar mensaje de éxito
+                    showAlert('Firma guardada con éxito!', 'success');
+                }, 800);
+            });
+            
+            // Descargar firma
+            downloadPNG.addEventListener('click', function() {
+                downloadImage('png');
+            });
+            
+            downloadJPG.addEventListener('click', function() {
+                downloadImage('jpeg', 0.95);
+            });
+            
+            downloadSVG.addEventListener('click', function() {
+                downloadSVGFile();
+            });
+            
+            downloadPDF.addEventListener('click', function() {
+                downloadPDFFile();
+            });
+            
+            function downloadImage(format, quality = 1.0) {
+                showLoading();
+                
+                setTimeout(() => {
+                    const link = document.createElement('a');
+                    let mimeType, extension;
+                    
+                    if (format === 'png') {
+                        mimeType = 'image/png';
+                        extension = 'png';
+                    } else {
+                        mimeType = 'image/jpeg';
+                        extension = 'jpg';
+                    }
+                    
+                    const fileName = `firma-digital-${formatDate(new Date())}.${extension}`;
+                    
+                    link.download = fileName;
+                    link.href = canvas.toDataURL(mimeType, quality);
+                    link.click();
+                    
+                    hideLoading();
+                    showAlert(`Firma descargada como ${extension.toUpperCase()}!`, 'success');
+                }, 500);
+            }
+            
+            function downloadSVGFile() {
+                showLoading();
+                
+                setTimeout(() => {
+                    if (signaturePoints.length === 0) {
+                        showAlert('No hay firma para exportar', 'warning');
+                        hideLoading();
+                        return;
+                    }
+                    
+                    let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="0 0 ${canvas.width} ${canvas.height}">`;
+                    svgContent += `<rect width="100%" height="100%" fill="white"/>`;
+                    
+                    let currentPath = '';
+                    let currentColor = '';
+                    let currentWidth = '';
+                    
+                    for (const point of signaturePoints) {
+                        if (point.type === 'start') {
+                            if (currentPath) {
+                                svgContent += `<path d="${currentPath}" stroke="${currentColor}" stroke-width="${currentWidth}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+                            }
+                            currentPath = `M${point.x} ${point.y}`;
+                            currentColor = point.color;
+                            currentWidth = point.width;
+                        } 
+                        else if (point.type === 'draw') {
+                            currentPath += ` L${point.x} ${point.y}`;
+                        } 
+                        else if (point.type === 'end') {
+                            if (currentPath) {
+                                svgContent += `<path d="${currentPath}" stroke="${currentColor}" stroke-width="${currentWidth}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+                                currentPath = '';
+                            }
+                        }
+                    }
+                    
+                    svgContent += `</svg>`;
+                    
+                    const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    
+                    link.download = `firma-digital-${formatDate(new Date())}.svg`;
+                    link.href = url;
+                    link.click();
+                    
+                    URL.revokeObjectURL(url);
+                    
+                    hideLoading();
+                    showAlert('Firma descargada como SVG!', 'success');
+                }, 800);
+            }
+            
+            function downloadPDFFile() {
+                showLoading();
+                
+                setTimeout(() => {
+                    if (!currentSignatureData) {
+                        showAlert('No hay firma para exportar', 'warning');
+                        hideLoading();
+                        return;
+                    }
+                    
+                    // Calcular dimensiones para el PDF manteniendo la relación de aspecto
+                    const maxWidth = 180; // Ancho máximo en mm
+                    const aspectRatio = currentSignatureData.width / currentSignatureData.height;
+                    let width = maxWidth;
+                    let height = maxWidth / aspectRatio;
+                    
+                    // Si la altura es muy grande, ajustamos
+                    if (height > 250) {
+                        height = 250;
+                        width = 250 * aspectRatio;
+                    }
+                    
+                    // Crear PDF
+                    const doc = new jsPDF({
+                        orientation: width > height ? 'landscape' : 'portrait',
+                        unit: 'mm'
+                    });
+                    
+                    // Agregar la firma al PDF
+                    doc.addImage(currentSignatureData.dataURL, 'PNG', 
+                                (210 - width) / 2, // Centrar horizontalmente
+                                (297 - height) / 2, // Centrar verticalmente
+                                width, height);
+                    
+                    // Agregar marca de agua discreta
+                    doc.setFontSize(10);
+                    doc.setTextColor(200);
+                    doc.text('Firma creada con NOVARCEL SYSTEMS', 105, 290, { align: 'center' });
+                    
+                    // Guardar PDF
+                    doc.save(`firma-digital-${formatDate(new Date())}.pdf`);
+                    
+                    hideLoading();
+                    showAlert('Firma descargada como PDF!', 'success');
+                }, 1000);
+            }
+            
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                
+                return `${year}${month}${day}-${hours}${minutes}`;
+            }
+            
+            function showLoading() {
+                loadingElement.style.display = 'flex';
+            }
+            
+            function hideLoading() {
+                loadingElement.style.display = 'none';
+            }
+            
+            function showAlert(message, type) {
+                const alertBox = document.createElement('div');
+                alertBox.style.position = 'fixed';
+                alertBox.style.bottom = '20px';
+                alertBox.style.left = '50%';
+                alertBox.style.transform = 'translateX(-50%)';
+                alertBox.style.padding = '12px 24px';
+                alertBox.style.borderRadius = '50px';
+                alertBox.style.color = 'white';
+                alertBox.style.fontWeight = '600';
+                alertBox.style.boxShadow = '0 8px 24px rgba(0,0,0,0.2)';
+                alertBox.style.zIndex = '1000';
+                alertBox.style.animation = 'fadeIn 0.3s ease-out';
+                alertBox.style.display = 'flex';
+                alertBox.style.alignItems = 'center';
+                alertBox.style.gap = '8px';
+                alertBox.style.fontSize = '0.9rem';
+                alertBox.style.maxWidth = '90%';
+                alertBox.style.textAlign = 'center';
+                alertBox.textContent = message;
+                
+                // Añadir icono según el tipo
+                const icon = document.createElement('i');
+                switch(type) {
+                    case 'success':
+                        alertBox.style.background = 'var(--success-color)';
+                        icon.className = 'fas fa-check-circle';
+                        break;
+                    case 'warning':
+                        alertBox.style.background = 'var(--warning-color)';
+                        icon.className = 'fas fa-exclamation-triangle';
+                        break;
+                    case 'error':
+                        alertBox.style.background = 'var(--danger-color)';
+                        icon.className = 'fas fa-times-circle';
+                        break;
+                    default:
+                        alertBox.style.background = 'var(--primary-color)';
+                        icon.className = 'fas fa-info-circle';
+                }
+                
+                alertBox.insertBefore(icon, alertBox.firstChild);
+                document.body.appendChild(alertBox);
+                
+                setTimeout(() => {
+                    alertBox.style.animation = 'fadeIn 0.3s ease-out reverse';
+                    setTimeout(() => {
+                        document.body.removeChild(alertBox);
+                    }, 300);
+                }, 3500);
+            }
+            
+            // Efecto inicial
+            setTimeout(() => {
+                showAlert('Bienvenido al Generador de Firmas Digitales de NOVARCEL SYSTEMS', 'success');
+            }, 1000);
+            
+            // Mejorar experiencia táctil para botones
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(button => {
+                button.addEventListener('touchstart', function() {
+                    this.style.transform = 'scale(0.95)';
+                }, { passive: true });
+                
+                button.addEventListener('touchend', function() {
+                    this.style.transform = '';
+                }, { passive: true });
+            });
+        });
+    </script>
+</body>
+</html>
